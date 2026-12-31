@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Contribution Calculator</title>
+<style>
+  :root {
+    --bg: #edf2f0; --card: #ffffff; --ink: #14302a; --soft: #4a625c;
+    --line: #82978f; --rule: #d3deda; --green: #0b6650; --green-bg: #dcefe8;
+    --rust: #9a3b0c; --red: #b3171d; --red-bg: #fdecec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 18px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 1.75rem; line-height: 1.15; margin: 0 0 6px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  p { margin: 0; }
+  .soft { color: var(--soft); }
+  section { background: var(--card); border-radius: 14px; padding: 18px 16px; margin-top: 16px; }
+
+  .field + .field { margin-top: 20px; }
+  label { display: block; font-size: 1.2rem; font-weight: 650; margin-bottom: 8px; }
+  .row { display: flex; gap: 8px; }
+  input {
+    flex: 1; min-width: 0; width: 100%; height: 60px; padding: 0 14px;
+    font: inherit; font-size: 1.5rem; font-weight: 600; color: var(--ink);
+    background: #fff; border: 2px solid var(--line); border-radius: 10px;
+  }
+  input[aria-invalid="true"] { border-color: var(--red); background: var(--red-bg); }
+  .error { color: var(--red); font-weight: 600; margin-top: 8px; }
+  .error:empty { display: none; }
+
+  button {
+    font: inherit; font-weight: 650; color: var(--green); background: #fff;
+    border: 2px solid var(--green); border-radius: 10px; min-height: 60px;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button:disabled { color: #71837d; border-color: var(--rule); cursor: default; }
+  .step { flex: 0 0 60px; font-size: 1.8rem; line-height: 1; }
+  #reset { width: 100%; margin-top: 22px; font-size: 1.2rem; }
+  :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+
+  dl { margin: 0; }
+  dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; padding: 12px 0; border-top: 1px solid var(--rule); }
+  dl div:first-child { border-top: 0; padding-top: 0; }
+  dt { font-size: 1.1rem; }
+  dd { margin: 0 0 0 auto; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  #collected { color: var(--green); }
+  #outstanding { color: var(--rust); }
+
+  ul { list-style: none; margin: 14px 0 0; padding: 0; }
+  li + li { margin-top: 10px; }
+  .member {
+    width: 100%; min-height: 72px; padding: 10px 14px; text-align: left; color: var(--ink);
+    border-color: var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .member small { display: block; font-size: 1rem; font-weight: 400; color: var(--soft); }
+  .member .status { flex: none; color: var(--rust); }
+  .member[aria-pressed="true"] { background: var(--green-bg); border-color: var(--green); }
+  .member[aria-pressed="true"] .status { color: var(--green); }
+  #note { margin-top: 14px; font-weight: 600; }
+  #note:empty { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Practice contribution calculator</h1>
+  <p class="soft">For practice only. No real people or money.</p>
+
+  <section aria-labelledby="h-enter">
+    <h2 id="h-enter">Enter your numbers</h2>
+    <div class="field">
+      <label for="total">Total members</label>
+      <div class="row">
+        <button type="button" class="step" data-for="total" data-by="-1" aria-label="One fewer member">−</button>
+        <input id="total" inputmode="numeric" autocomplete="off" aria-describedby="total-error">
+        <button type="button" class="step" data-for="total" data-by="1" aria-label="One more member">+</button>
+      </div>
+      <p class="error" id="total-error" role="alert"></p>
+    </div>
+    <div class="field">
+      <label for="amount">Amount due per person (FCFA)</label>
+      <input id="amount" inputmode="numeric" autocomplete="off" aria-describedby="amount-error">
+      <p class="error" id="amount-error" role="alert"></p>
+    </div>
+    <div class="field">
+      <label for="paid">Number paid</label>
+      <div class="row">
+        <button type="button" class="step" data-for="paid" data-by="-1" aria-label="One fewer paid">−</button>
+        <input id="paid" inputmode="numeric" autocomplete="off" aria-describedby="paid-error">
+        <button type="button" class="step" data-for="paid" data-by="1" aria-label="One more paid">+</button>
+      </div>
+      <p class="error" id="paid-error" role="alert"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-totals">
+    <h2 id="h-totals">Totals</h2>
+    <dl aria-live="polite">
+      <div><dt>Expected total</dt><dd id="expected"></dd></div>
+      <div><dt>Collected total</dt><dd id="collected"></dd></div>
+      <div><dt>Outstanding amount</dt><dd id="outstanding"></dd></div>
+    </dl>
+    <button type="button" id="reset">Reset to example</button>
+  </section>
+
+  <section aria-labelledby="h-members">
+    <h2 id="h-members">Practice members</h2>
+    <p class="soft">Tap a fictional member to switch between paid and not paid.</p>
+    <ul id="members"></ul>
+    <p id="note" role="status"></p>
+  </section>
+</main>
+
+<script>
+  // Change the practice group here.
+  const DEFAULT_AMOUNT = 5000;
+  const EXAMPLE = [
+    { name: "Awa Example", paid: true },
+    { name: "Kofi Sample", paid: true },
+    { name: "Mariam Demo", paid: false },
+    { name: "Yao Practice", paid: false }
+  ];
+  const MAX = { total: 1000000, amount: 1000000000, paid: 1000000 };
+
+  const $ = id => document.getElementById(id);
+  const money = n => n.toLocaleString("en-US") + " FCFA";
+  let members;
+
+  // Returns { value } or { error }. Accepts 5000, 5,000, 5 000 and 5.000.
+  function read(id) {
+    const text = $(id).value.trim().replace(/[−–]/g, "-");
+    if (text === "") return { error: "Enter a number." };
+    if (/^-\s*[\d.,]/.test(text)) return { error: "Negative numbers are not allowed." };
+    if (!/^\d+$/.test(text) && !/^\d{1,3}([.,\s]\d{3})+$/.test(text))
+      return { error: "Enter a whole number, using digits only." };
+    const value = Number(text.replace(/\D/g, ""));
+    if (value > MAX[id]) return { error: "Enter " + MAX[id].toLocaleString("en-US") + " or less." };
+    return { value };
+  }
+
+  function update() {
+    const total = read("total"), amount = read("amount"), paid = read("paid");
+    if (!paid.error && !total.error && paid.value > total.value)
+      paid.error = "Number paid cannot be more than total members (" + total.value.toLocaleString("en-US") + ").";
+
+    for (const [id, r] of Object.entries({ total, amount, paid })) {
+      const message = r.error || "";
+      if ($(id + "-error").textContent !== message) $(id + "-error").textContent = message;
+      $(id).setAttribute("aria-invalid", String(Boolean(r.error)));
+    }
+
+    const ok = !total.error && !amount.error && !paid.error;
+    $("expected").textContent = ok ? money(total.value * amount.value) : "—";
+    $("collected").textContent = ok ? money(paid.value * amount.value) : "—";
+    $("outstanding").textContent = ok ? money((total.value - paid.value) * amount.value) : "—";
+
+    document.querySelectorAll(".step").forEach(b => {
+      const r = b.dataset.for === "total" ? total : paid;
+      const next = r.value + Number(b.dataset.by);
+      const limit = b.dataset.for === "paid" && !total.error ? total.value : MAX.total;
+      // Stepping down stays possible when the number paid is too high.
+      b.disabled = r.value === undefined || next < 0 || (b.dataset.by === "1" && next > limit);
+    });
+
+    document.querySelectorAll(".member").forEach((b, i) => {
+      b.setAttribute("aria-pressed", String(members[i].paid));
+      b.querySelector(".status").textContent = members[i].paid ? "✓ Paid" : "Not paid";
+      b.querySelector("small").textContent = amount.error ? "—" : money(amount.value);
+    });
+    const matches = total.value === members.length && paid.value === members.filter(m => m.paid).length;
+    $("note").textContent = matches ? "" :
+      "The totals use the numbers you typed, not this list. Tap a member to go back to these four.";
+  }
+
+  function useList() {
+    $("total").value = members.length;
+    $("paid").value = members.filter(m => m.paid).length;
+  }
+
+  function reset() {
+    members = EXAMPLE.map(m => ({ ...m }));
+    $("amount").value = DEFAULT_AMOUNT;
+    useList();
+    update();
+  }
+
+  EXAMPLE.forEach((m, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = '<button type="button" class="member"><span><span class="name"></span><small></small></span><span class="status"></span></button>';
+    li.querySelector(".name").textContent = m.name;
+    li.firstChild.addEventListener("click", () => {
+      members[i].paid = !members[i].paid;
+      useList();
+      update();
+    });
+    $("members").append(li);
+  });
+  ["total", "amount", "paid"].forEach(id => $(id).addEventListener("input", update));
+  document.querySelectorAll(".step").forEach(b => b.addEventListener("click", () => {
+    $(b.dataset.for).value = read(b.dataset.for).value + Number(b.dataset.by);
+    update();
+  }));
+  $("reset").addEventListener("click", reset);
+  reset();
+</script>
+</body>
+</html>
